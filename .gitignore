@@ -9,6 +9,7 @@
 *.userosscache
 *.sln.docstates
 artifacts/
+.dotnet-cli/
 
 # Build logs
 [Ll]og/
