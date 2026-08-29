@@ -1,13 +1,32 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using System.Diagnostics.CodeAnalysis;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 using Xeezly.Controls;
 using Xeezly.Core.Workspace;
+using Xeezly.Services;
 
 namespace Xeezly;
 
 public sealed partial class MainPage : Page
 {
+    private static readonly string[] SupportedFileTypes =
+    [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".bmp",
+        ".gif",
+        ".tif",
+        ".tiff",
+        ".ico",
+        ".jxr",
+    ];
+
     private readonly BrowsePanel _browsePanel = new();
+    private readonly ImageLoader _imageLoader = new();
     private readonly InspectorPanel _inspectorPanel = new();
     private readonly ToolboxPanel _toolboxPanel = new();
     private WorkspaceState _state = WorkspaceState.Default;
@@ -25,6 +44,106 @@ public sealed partial class MainPage : Page
         _toolboxPanel.CloseRequested += RightPanel_CloseRequested;
 
         RenderWorkspace();
+    }
+
+    private async void OpenImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+            ViewMode = PickerViewMode.Thumbnail,
+        };
+
+        foreach (string fileType in SupportedFileTypes)
+        {
+            picker.FileTypeFilter.Add(fileType);
+        }
+
+        App app = (App)Application.Current;
+        nint windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(app.MainWindow);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, windowHandle);
+
+        StorageFile? file = await picker.PickSingleFileAsync();
+        if (file is not null)
+        {
+            await LoadImageAsync(file);
+        }
+    }
+
+    private void MainPage_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = "Xeezly에서 이미지 열기";
+            e.DragUIOverride.IsContentVisible = true;
+        }
+    }
+
+    private async void MainPage_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
+        StorageFile? file = items
+            .OfType<StorageFile>()
+            .FirstOrDefault(candidate => IsSupported(candidate.FileType));
+
+        if (file is not null)
+        {
+            await LoadImageAsync(file);
+        }
+    }
+
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "The UI boundary must translate decoder and provider failures into a recoverable message.")]
+    private async Task LoadImageAsync(StorageFile file)
+    {
+        try
+        {
+            LoadErrorInfoBar.IsOpen = false;
+            ImageLoadResult? result = await _imageLoader.LoadAsync(file);
+            if (result is null)
+            {
+                return;
+            }
+
+            ImagePresenter.Source = result.Image;
+            ImagePresenter.Visibility = Visibility.Visible;
+            EmptyState.Visibility = Visibility.Collapsed;
+            FileNameText.Text = result.File.Name;
+            DimensionsText.Text = $"{result.PixelWidth:N0} × {result.PixelHeight:N0} · {FormatFileSize(result.FileSize)}";
+        }
+        catch (Exception exception)
+        {
+            LoadErrorInfoBar.Message = exception.Message;
+            LoadErrorInfoBar.IsOpen = true;
+        }
+    }
+
+    private static bool IsSupported(string fileType)
+    {
+        return SupportedFileTypes.Contains(fileType, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static string FormatFileSize(ulong bytes)
+    {
+        const double kilobyte = 1024.0;
+        const double megabyte = kilobyte * 1024.0;
+        const double gigabyte = megabyte * 1024.0;
+
+        return bytes switch
+        {
+            >= (ulong)gigabyte => $"{bytes / gigabyte:0.##} GB",
+            >= (ulong)megabyte => $"{bytes / megabyte:0.##} MB",
+            >= (ulong)kilobyte => $"{bytes / kilobyte:0.##} KB",
+            _ => $"{bytes} B",
+        };
     }
 
     private void BrowseButton_Click(object sender, RoutedEventArgs e)
