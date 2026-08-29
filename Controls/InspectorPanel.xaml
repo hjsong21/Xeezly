@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Xeezly.Controls.InspectorPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource XeezlyOverlaySurfaceStyle}">
+        <Grid RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    Text="Inspector" />
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.Name="패널 고정 전환"
+                    Click="PinButton_Click"
+                    Style="{StaticResource XeezlyCommandButtonStyle}">
+                    <FontIcon Glyph="&#xE840;" />
+                </Button>
+                <Button
+                    Grid.Column="2"
+                    AutomationProperties.Name="Inspector 닫기"
+                    Click="CloseButton_Click"
+                    Style="{StaticResource XeezlyCommandButtonStyle}">
+                    <FontIcon Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+
+            <TabView Grid.Row="1" IsAddTabButtonVisible="False">
+                <TabViewItem Header="정보" IsClosable="False">
+                    <ScrollViewer>
+                        <StackPanel Padding="8" Spacing="12">
+                            <TextBlock FontWeight="SemiBold" Text="파일" />
+                            <Grid ColumnSpacing="16" RowSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="이름" />
+                                <TextBlock Grid.Column="1" Text="—" />
+                                <TextBlock Grid.Row="1" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="크기" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="— × —" />
+                                <TextBlock Grid.Row="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="색 공간" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="—" />
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabViewItem>
+                <TabViewItem Header="픽셀" IsClosable="False">
+                    <TextBlock Margin="12" Text="이미지를 열면 픽셀 정보가 표시됩니다" TextWrapping="Wrap" />
+                </TabViewItem>
+                <TabViewItem Header="메타데이터" IsClosable="False">
+                    <TextBlock Margin="12" Text="메타데이터 분석 대기" />
+                </TabViewItem>
+            </TabView>
+        </Grid>
+    </Border>
+</UserControl>

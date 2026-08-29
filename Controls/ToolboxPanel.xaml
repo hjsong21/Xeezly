@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="Xeezly.Controls.ToolboxPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource XeezlyOverlaySurfaceStyle}">
+        <Grid RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    Text="Toolbox" />
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.Name="패널 고정 전환"
+                    Click="PinButton_Click"
+                    Style="{StaticResource XeezlyCommandButtonStyle}">
+                    <FontIcon Glyph="&#xE840;" />
+                </Button>
+                <Button
+                    Grid.Column="2"
+                    AutomationProperties.Name="Toolbox 닫기"
+                    Click="CloseButton_Click"
+                    Style="{StaticResource XeezlyCommandButtonStyle}">
+                    <FontIcon Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1">
+                <StackPanel Spacing="8">
+                    <Expander Header="Compare" />
+                    <Expander Header="Convert" IsExpanded="True">
+                        <StackPanel Padding="12" Spacing="12">
+                            <TextBlock Text="Format" />
+                            <ComboBox HorizontalAlignment="Stretch" SelectedIndex="0">
+                                <ComboBoxItem Content="JPEG" />
+                                <ComboBoxItem Content="PNG" />
+                                <ComboBoxItem Content="TIFF" />
+                            </ComboBox>
+                            <TextBlock Text="Quality" />
+                            <Slider Maximum="100" Minimum="1" Value="85" />
+                            <CheckBox Content="메타데이터 유지" IsChecked="True" />
+                            <Button HorizontalAlignment="Stretch" Content="적용" Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </Expander>
+                    <Expander Header="Resize" />
+                    <Expander Header="Compress" />
+                    <Expander Header="Rename" />
+                    <Expander Header="Remove Metadata" />
+                    <Expander Header="Batch" />
+                    <Expander Header="Duplicate Finder" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>
