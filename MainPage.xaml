@@ -9,6 +9,8 @@
     Background="{StaticResource XeezlyCanvasBrush}"
     DragOver="MainPage_DragOver"
     Drop="MainPage_Drop"
+    IsTabStop="True"
+    KeyDown="MainPage_KeyDown"
     SizeChanged="MainPage_SizeChanged"
     mc:Ignorable="d">
 
@@ -110,10 +112,22 @@
                 VerticalAlignment="Top"
                 Style="{StaticResource XeezlyOverlaySurfaceStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Button Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="이전 이미지">
+                    <Button
+                        x:Name="PreviousImageButton"
+                        AutomationProperties.Name="이전 이미지"
+                        Click="PreviousImageButton_Click"
+                        IsEnabled="False"
+                        Style="{StaticResource XeezlyCommandButtonStyle}"
+                        ToolTipService.ToolTip="이전 이미지">
                         <FontIcon Glyph="&#xE72B;" />
                     </Button>
-                    <Button Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="다음 이미지">
+                    <Button
+                        x:Name="NextImageButton"
+                        AutomationProperties.Name="다음 이미지"
+                        Click="NextImageButton_Click"
+                        IsEnabled="False"
+                        Style="{StaticResource XeezlyCommandButtonStyle}"
+                        ToolTipService.ToolTip="다음 이미지">
                         <FontIcon Glyph="&#xE72A;" />
                     </Button>
                     <Rectangle
@@ -178,7 +192,7 @@
                     <TextBlock x:Name="FileNameText" Style="{StaticResource XeezlyStatusTextStyle}" Text="이미지가 열리지 않음" />
                     <TextBlock x:Name="DimensionsText" Grid.Column="1" Style="{StaticResource XeezlyStatusTextStyle}" Text="— × —" />
                     <TextBlock Grid.Column="2" Style="{StaticResource XeezlyStatusTextStyle}" Text="맞춤" />
-                    <TextBlock Grid.Column="3" Style="{StaticResource XeezlyStatusTextStyle}" Text="0 / 0" />
+                    <TextBlock x:Name="PositionText" Grid.Column="3" Style="{StaticResource XeezlyStatusTextStyle}" Text="0 / 0" />
                     <TextBlock
                         x:Name="PanelStateText"
                         Grid.Column="4"

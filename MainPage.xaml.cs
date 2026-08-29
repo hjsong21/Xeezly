@@ -4,7 +4,9 @@ using System.Diagnostics.CodeAnalysis;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
 using Xeezly.Controls;
+using Xeezly.Core.Navigation;
 using Xeezly.Core.Workspace;
 using Xeezly.Services;
 
@@ -12,25 +14,14 @@ namespace Xeezly;
 
 public sealed partial class MainPage : Page
 {
-    private static readonly string[] SupportedFileTypes =
-    [
-        ".jpg",
-        ".jpeg",
-        ".png",
-        ".bmp",
-        ".gif",
-        ".tif",
-        ".tiff",
-        ".ico",
-        ".jxr",
-    ];
-
     private readonly BrowsePanel _browsePanel = new();
+    private readonly FolderImageScanner _folderImageScanner = new();
     private readonly ImageLoader _imageLoader = new();
     private readonly InspectorPanel _inspectorPanel = new();
     private readonly ToolboxPanel _toolboxPanel = new();
     private WorkspaceState _state = WorkspaceState.Default;
     private PanelSide _lastActivePanel = PanelSide.Right;
+    private ImageSequence? _imageSequence;
 
     public MainPage()
     {
@@ -54,7 +45,7 @@ public sealed partial class MainPage : Page
             ViewMode = PickerViewMode.Thumbnail,
         };
 
-        foreach (string fileType in SupportedFileTypes)
+        foreach (string fileType in SupportedImageFormats.FilePickerTypes)
         {
             picker.FileTypeFilter.Add(fileType);
         }
@@ -66,7 +57,7 @@ public sealed partial class MainPage : Page
         StorageFile? file = await picker.PickSingleFileAsync();
         if (file is not null)
         {
-            await LoadImageAsync(file);
+            await LoadImageAsync(file, refreshFolderContext: true);
         }
     }
 
@@ -94,7 +85,7 @@ public sealed partial class MainPage : Page
 
         if (file is not null)
         {
-            await LoadImageAsync(file);
+            await LoadImageAsync(file, refreshFolderContext: true);
         }
     }
 
@@ -102,7 +93,7 @@ public sealed partial class MainPage : Page
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "The UI boundary must translate decoder and provider failures into a recoverable message.")]
-    private async Task LoadImageAsync(StorageFile file)
+    private async Task LoadImageAsync(StorageFile file, bool refreshFolderContext)
     {
         try
         {
@@ -118,6 +109,17 @@ public sealed partial class MainPage : Page
             EmptyState.Visibility = Visibility.Collapsed;
             FileNameText.Text = result.File.Name;
             DimensionsText.Text = $"{result.PixelWidth:N0} × {result.PixelHeight:N0} · {FormatFileSize(result.FileSize)}";
+
+            if (refreshFolderContext)
+            {
+                ImageSequence? sequence = await _folderImageScanner.ScanAsync(result.File);
+                if (sequence is not null)
+                {
+                    _imageSequence = sequence;
+                }
+            }
+
+            UpdateNavigationState();
         }
         catch (Exception exception)
         {
@@ -128,7 +130,69 @@ public sealed partial class MainPage : Page
 
     private static bool IsSupported(string fileType)
     {
-        return SupportedFileTypes.Contains(fileType, StringComparer.OrdinalIgnoreCase);
+        return SupportedImageFormats.Contains(fileType);
+    }
+
+    private async void PreviousImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        await NavigateToAsync(_imageSequence?.MovePrevious());
+    }
+
+    private async void NextImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        await NavigateToAsync(_imageSequence?.MoveNext());
+    }
+
+    private async void MainPage_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        string? path = e.Key switch
+        {
+            VirtualKey.Left or VirtualKey.PageUp => _imageSequence?.MovePrevious(),
+            VirtualKey.Right or VirtualKey.PageDown => _imageSequence?.MoveNext(),
+            VirtualKey.Home => _imageSequence?.MoveFirst(),
+            VirtualKey.End => _imageSequence?.MoveLast(),
+            _ => null,
+        };
+
+        if (path is not null)
+        {
+            e.Handled = true;
+            await NavigateToAsync(path);
+        }
+    }
+
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Navigation failures must remain recoverable when files change after a folder scan.")]
+    private async Task NavigateToAsync(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        try
+        {
+            StorageFile file = await StorageFile.GetFileFromPathAsync(path);
+            await LoadImageAsync(file, refreshFolderContext: false);
+        }
+        catch (Exception exception)
+        {
+            LoadErrorInfoBar.Message = exception.Message;
+            LoadErrorInfoBar.IsOpen = true;
+            UpdateNavigationState();
+        }
+    }
+
+    private void UpdateNavigationState()
+    {
+        int count = _imageSequence?.Count ?? 0;
+        int index = _imageSequence?.CurrentIndex ?? -1;
+
+        PreviousImageButton.IsEnabled = index > 0;
+        NextImageButton.IsEnabled = index >= 0 && index < count - 1;
+        PositionText.Text = index >= 0 ? $"{index + 1:N0} / {count:N0}" : "0 / 0";
     }
 
     private static string FormatFileSize(ulong bytes)
