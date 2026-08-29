@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Xeezly (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Xeezly (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
