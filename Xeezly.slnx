@@ -1,3 +1,9 @@
 <Solution>
   <Project Path="Xeezly.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Xeezly.Core/Xeezly.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Xeezly.Core.Tests/Xeezly.Core.Tests.csproj" />
+  </Folder>
 </Solution>
