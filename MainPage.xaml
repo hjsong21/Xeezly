@@ -24,14 +24,27 @@
         <Grid x:Name="BrowseDockHost" Margin="8,8,4,8" Visibility="Collapsed" />
 
         <Grid Grid.Column="1">
-            <Grid x:Name="ImageCanvas" Background="{StaticResource XeezlyCanvasBrush}">
+            <Grid
+                x:Name="ImageCanvas"
+                Background="{StaticResource XeezlyCanvasBrush}"
+                PointerCanceled="ImageCanvas_PointerReleased"
+                PointerMoved="ImageCanvas_PointerMoved"
+                PointerPressed="ImageCanvas_PointerPressed"
+                PointerReleased="ImageCanvas_PointerReleased"
+                PointerWheelChanged="ImageCanvas_PointerWheelChanged"
+                SizeChanged="ImageCanvas_SizeChanged">
                 <Image
                     x:Name="ImagePresenter"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
                     IsHitTestVisible="False"
+                    RenderTransformOrigin="0.5,0.5"
                     Stretch="Uniform"
-                    Visibility="Collapsed" />
+                    Visibility="Collapsed">
+                    <Image.RenderTransform>
+                        <CompositeTransform x:Name="ImageTransform" />
+                    </Image.RenderTransform>
+                </Image>
                 <StackPanel
                     x:Name="EmptyState"
                     HorizontalAlignment="Center"
@@ -135,15 +148,15 @@
                         Height="28"
                         Margin="6,0"
                         Fill="{StaticResource XeezlySurfaceBorderBrush}" />
-                    <Button Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="축소">
+                    <Button Click="ZoomOutButton_Click" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="축소">
                         <FontIcon Glyph="&#xE71F;" />
                     </Button>
-                    <Button Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="확대">
+                    <Button Click="ZoomInButton_Click" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="확대">
                         <FontIcon Glyph="&#xE8A3;" />
                     </Button>
-                    <Button Content="맞춤" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="화면에 맞춤" />
-                    <Button Content="1:1" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="실제 크기" />
-                    <Button Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="시계 방향 회전">
+                    <Button Click="FitButton_Click" Content="맞춤" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="화면에 맞춤" />
+                    <Button Click="ActualSizeButton_Click" Content="1:1" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="실제 크기" />
+                    <Button Click="RotateButton_Click" Style="{StaticResource XeezlyCommandButtonStyle}" ToolTipService.ToolTip="시계 방향 회전">
                         <FontIcon Glyph="&#xE7AD;" />
                     </Button>
                     <Rectangle
@@ -191,7 +204,7 @@
 
                     <TextBlock x:Name="FileNameText" Style="{StaticResource XeezlyStatusTextStyle}" Text="이미지가 열리지 않음" />
                     <TextBlock x:Name="DimensionsText" Grid.Column="1" Style="{StaticResource XeezlyStatusTextStyle}" Text="— × —" />
-                    <TextBlock Grid.Column="2" Style="{StaticResource XeezlyStatusTextStyle}" Text="맞춤" />
+                    <TextBlock x:Name="ZoomText" Grid.Column="2" Style="{StaticResource XeezlyStatusTextStyle}" Text="맞춤" />
                     <TextBlock x:Name="PositionText" Grid.Column="3" Style="{StaticResource XeezlyStatusTextStyle}" Text="0 / 0" />
                     <TextBlock
                         x:Name="PanelStateText"

@@ -1,7 +1,9 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using System.Diagnostics.CodeAnalysis;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.System;
@@ -9,6 +11,7 @@ using Xeezly.Controls;
 using Xeezly.Core.Navigation;
 using Xeezly.Core.Workspace;
 using Xeezly.Services;
+using ZoomMode = Xeezly.Core.Workspace.ZoomMode;
 
 namespace Xeezly;
 
@@ -22,6 +25,12 @@ public sealed partial class MainPage : Page
     private WorkspaceState _state = WorkspaceState.Default;
     private PanelSide _lastActivePanel = PanelSide.Right;
     private ImageSequence? _imageSequence;
+    private uint _imagePixelWidth;
+    private uint _imagePixelHeight;
+    private bool _isPanning;
+    private Point _panStartPoint;
+    private double _panStartX;
+    private double _panStartY;
 
     public MainPage()
     {
@@ -109,6 +118,10 @@ public sealed partial class MainPage : Page
             EmptyState.Visibility = Visibility.Collapsed;
             FileNameText.Text = result.File.Name;
             DimensionsText.Text = $"{result.PixelWidth:N0} × {result.PixelHeight:N0} · {FormatFileSize(result.FileSize)}";
+            _imagePixelWidth = result.PixelWidth;
+            _imagePixelHeight = result.PixelHeight;
+            _state = _state with { Viewport = _state.Viewport.WithZoomMode(ZoomMode.Fit) };
+            ApplyImageTransform();
 
             if (refreshFolderContext)
             {
@@ -145,6 +158,30 @@ public sealed partial class MainPage : Page
 
     private async void MainPage_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
+        switch (e.Key)
+        {
+            case VirtualKey.Add:
+                ZoomAtCenter(1.2);
+                e.Handled = true;
+                return;
+            case VirtualKey.Subtract:
+                ZoomAtCenter(1.0 / 1.2);
+                e.Handled = true;
+                return;
+            case VirtualKey.Number0:
+                SetFitMode();
+                e.Handled = true;
+                return;
+            case VirtualKey.Number1:
+                SetActualSizeMode();
+                e.Handled = true;
+                return;
+            case VirtualKey.R:
+                RotateClockwise();
+                e.Handled = true;
+                return;
+        }
+
         string? path = e.Key switch
         {
             VirtualKey.Left or VirtualKey.PageUp => _imageSequence?.MovePrevious(),
@@ -193,6 +230,216 @@ public sealed partial class MainPage : Page
         PreviousImageButton.IsEnabled = index > 0;
         NextImageButton.IsEnabled = index >= 0 && index < count - 1;
         PositionText.Text = index >= 0 ? $"{index + 1:N0} / {count:N0}" : "0 / 0";
+    }
+
+    private void ZoomOutButton_Click(object sender, RoutedEventArgs e)
+    {
+        ZoomAtCenter(1.0 / 1.2);
+    }
+
+    private void ZoomInButton_Click(object sender, RoutedEventArgs e)
+    {
+        ZoomAtCenter(1.2);
+    }
+
+    private void FitButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetFitMode();
+    }
+
+    private void ActualSizeButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetActualSizeMode();
+    }
+
+    private void RotateButton_Click(object sender, RoutedEventArgs e)
+    {
+        RotateClockwise();
+    }
+
+    private void ImageCanvas_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (ImagePresenter.Source is null)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(ImageCanvas);
+        double multiplier = point.Properties.MouseWheelDelta > 0 ? 1.1 : 1.0 / 1.1;
+        SetManualZoom(GetEffectiveZoom() * multiplier, point.Position);
+        e.Handled = true;
+    }
+
+    private void ImageCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(ImageCanvas);
+        if (ImagePresenter.Source is null ||
+            (!point.Properties.IsLeftButtonPressed && !point.Properties.IsMiddleButtonPressed))
+        {
+            return;
+        }
+
+        _isPanning = ImageCanvas.CapturePointer(e.Pointer);
+        _panStartPoint = point.Position;
+        _panStartX = _state.Viewport.PanX;
+        _panStartY = _state.Viewport.PanY;
+        e.Handled = _isPanning;
+    }
+
+    private void ImageCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isPanning)
+        {
+            return;
+        }
+
+        Point position = e.GetCurrentPoint(ImageCanvas).Position;
+        double panX = _panStartX + position.X - _panStartPoint.X;
+        double panY = _panStartY + position.Y - _panStartPoint.Y;
+        _state = _state with
+        {
+            Viewport = _state.Viewport.WithManualZoom(GetEffectiveZoom(), panX, panY),
+        };
+        ApplyImageTransform();
+        e.Handled = true;
+    }
+
+    private void ImageCanvas_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isPanning)
+        {
+            return;
+        }
+
+        _isPanning = false;
+        ImageCanvas.ReleasePointerCapture(e.Pointer);
+        e.Handled = true;
+    }
+
+    private void ImageCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_state.Viewport.ZoomMode is ZoomMode.Fit or ZoomMode.Fill or ZoomMode.Actual)
+        {
+            ApplyImageTransform();
+        }
+    }
+
+    private void ZoomAtCenter(double multiplier)
+    {
+        var center = new Point(ImageCanvas.ActualWidth / 2.0, ImageCanvas.ActualHeight / 2.0);
+        SetManualZoom(GetEffectiveZoom() * multiplier, center);
+    }
+
+    private void SetManualZoom(double requestedZoom, Point anchor)
+    {
+        if (ImagePresenter.Source is null)
+        {
+            return;
+        }
+
+        double currentZoom = GetEffectiveZoom();
+        if (currentZoom <= 0.0)
+        {
+            return;
+        }
+        double zoom = Math.Clamp(
+            requestedZoom,
+            ImageViewportState.MinimumZoomFactor,
+            ImageViewportState.MaximumZoomFactor);
+        double ratio = zoom / currentZoom;
+        double centerX = ImageCanvas.ActualWidth / 2.0;
+        double centerY = ImageCanvas.ActualHeight / 2.0;
+        double panX = anchor.X - centerX - ((anchor.X - centerX - _state.Viewport.PanX) * ratio);
+        double panY = anchor.Y - centerY - ((anchor.Y - centerY - _state.Viewport.PanY) * ratio);
+
+        _state = _state with
+        {
+            Viewport = _state.Viewport.WithManualZoom(zoom, panX, panY),
+        };
+        ApplyImageTransform();
+    }
+
+    private void SetFitMode()
+    {
+        _state = _state with { Viewport = _state.Viewport.WithZoomMode(ZoomMode.Fit) };
+        ApplyImageTransform();
+    }
+
+    private void SetActualSizeMode()
+    {
+        _state = _state with
+        {
+            Viewport = _state.Viewport with
+            {
+                ZoomMode = ZoomMode.Actual,
+                ZoomFactor = 1.0,
+                PanX = 0.0,
+                PanY = 0.0,
+            },
+        };
+        ApplyImageTransform();
+    }
+
+    private void RotateClockwise()
+    {
+        _state = _state with { Viewport = _state.Viewport.RotateClockwise() };
+        ApplyImageTransform();
+    }
+
+    private void ApplyImageTransform()
+    {
+        if (ImagePresenter.Source is null)
+        {
+            return;
+        }
+
+        double fitScale = GetFitScale();
+        double effectiveZoom = GetEffectiveZoom();
+        double renderScale = fitScale > 0.0 ? effectiveZoom / fitScale : 1.0;
+
+        ImageTransform.ScaleX = renderScale;
+        ImageTransform.ScaleY = renderScale;
+        ImageTransform.TranslateX = _state.Viewport.PanX;
+        ImageTransform.TranslateY = _state.Viewport.PanY;
+        ImageTransform.Rotation = _state.Viewport.QuarterTurns * 90.0;
+        ZoomText.Text = _state.Viewport.ZoomMode is ZoomMode.Fit
+            ? $"{effectiveZoom:P0} 맞춤"
+            : $"{effectiveZoom:P0}";
+    }
+
+    private double GetEffectiveZoom()
+    {
+        return _state.Viewport.ZoomMode switch
+        {
+            ZoomMode.Fit => GetFitScale(),
+            ZoomMode.Fill => GetFillScale(),
+            ZoomMode.Actual => 1.0,
+            ZoomMode.Manual => _state.Viewport.ZoomFactor,
+            _ => throw new InvalidOperationException("Unknown zoom mode."),
+        };
+    }
+
+    private double GetFitScale()
+    {
+        (double width, double height) = GetOrientedImageSize();
+        return width <= 0.0 || height <= 0.0
+            ? 1.0
+            : Math.Min(ImageCanvas.ActualWidth / width, ImageCanvas.ActualHeight / height);
+    }
+
+    private double GetFillScale()
+    {
+        (double width, double height) = GetOrientedImageSize();
+        return width <= 0.0 || height <= 0.0
+            ? 1.0
+            : Math.Max(ImageCanvas.ActualWidth / width, ImageCanvas.ActualHeight / height);
+    }
+
+    private (double Width, double Height) GetOrientedImageSize()
+    {
+        return _state.Viewport.QuarterTurns % 2 == 0
+            ? (_imagePixelWidth, _imagePixelHeight)
+            : (_imagePixelHeight, _imagePixelWidth);
     }
 
     private static string FormatFileSize(ulong bytes)
