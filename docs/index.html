@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xeezly — 빠르고 가벼운 Windows 이미지 뷰어 · Fast, lightweight image viewer for Windows</title>
+<meta name="description" content="Xeezly는 WebP·HEIC까지 여는 빠르고 가벼운 무료 Windows 이미지 뷰어임. Xeezly is a free, fast and lightweight image viewer for Windows, including WebP and HEIC.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Xeezly — image viewer for Windows">
+<meta property="og:description" content="A free, fast and lightweight image viewer for Windows. View, inspect, edit and convert images — originals are never overwritten.">
+<meta property="og:image" content="assets/screenshots/en-US/1-viewer.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface-2: #eef2f6;
+    --text: #17212b;
+    --muted: #55626f;
+    --line: #dde3ea;
+    --accent: #2b5d87;
+    --accent-strong: #1f4a6e;
+    --accent-ink: #ffffff;
+    --hero-a: #f6d9c9;
+    --hero-b: #cfe6e4;
+    --hero-c: #bcd8ec;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1419;
+      --surface: #171e25;
+      --surface-2: #1e2731;
+      --text: #e7edf3;
+      --muted: #9aa8b5;
+      --line: #2a3541;
+      --accent: #7fb3dc;
+      --accent-strong: #a3c9e8;
+      --accent-ink: #0f1419;
+      --hero-a: #2a2320;
+      --hero-b: #1b2827;
+      --hero-c: #18242f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 언어 전환: data-lang과 다른 lang 요소를 숨김 */
+  html[data-lang="ko"] [lang="en"], html[data-lang="en"] [lang="ko"] { display: none !important; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.top .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; color: var(--text); text-decoration: none; }
+  .brand img { width: 30px; height: 30px; }
+  nav.links { display: flex; gap: 20px; margin-left: auto; }
+  nav.links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav.links a:hover { color: var(--text); }
+  .lang-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .lang-toggle button {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px;
+    padding: 4px 12px; cursor: pointer;
+  }
+  .lang-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  .hero {
+    background: linear-gradient(120deg, var(--hero-a), var(--hero-b) 55%, var(--hero-c));
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 72px; }
+  .hero-icon { width: 88px; height: 88px; margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -0.01em; }
+  .hero p.lead { font-size: 18px; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 22px; border-radius: 10px; font-weight: 600; text-decoration: none;
+    background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow);
+  }
+  .btn:hover { background: var(--accent-strong); }
+  .btn svg { width: 18px; height: 18px; }
+  .meta-line { font-size: 14px; color: var(--muted); }
+  .hero-shot { border-radius: var(--radius); box-shadow: var(--shadow); width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+
+  section { padding: 80px 0; }
+  section + section { border-top: 1px solid var(--line); }
+  .eyebrow { font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.2; margin: 0 0 14px; letter-spacing: -0.01em; }
+  .section-lead { color: var(--muted); font-size: 17px; margin: 0 0 40px; max-width: 44em; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 24px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  }
+  .card h3 { margin: 12px 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+  .card li + li { margin-top: 4px; }
+  .ico {
+    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--surface-2); color: var(--accent);
+  }
+  .ico svg { width: 22px; height: 22px; }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--accent); vertical-align: middle; margin-left: 6px;
+  }
+
+  .split { display: grid; grid-template-columns: 1fr 1.3fr; gap: 48px; align-items: center; }
+  .split.reverse { grid-template-columns: 1.3fr 1fr; }
+  .split.reverse .split-text { order: 2; }
+  .split img { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .checks { list-style: none; padding: 0; margin: 0; }
+  .checks li { position: relative; padding-left: 28px; margin: 10px 0; color: var(--muted); }
+  .checks li strong { color: var(--text); font-weight: 600; }
+  .checks li::before {
+    content: ""; position: absolute; left: 0; top: .45em; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8'/%3E%3C/svg%3E") center/contain no-repeat,
+                  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+
+  .formats { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+  .formats li { font-size: 14px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+
+  .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .gallery figure { margin: 0; }
+  .gallery img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  .gallery.three { grid-template-columns: repeat(3, 1fr); }
+  .gallery figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+
+  table.keys { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.keys td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.keys td:first-child { width: 46%; padding-right: 16px; }
+  kbd {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px;
+    border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px;
+    padding: 1px 7px; background: var(--surface); white-space: nowrap;
+  }
+  .keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+
+  .privacy {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 32px; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: start;
+  }
+  .privacy .ico { width: 56px; height: 56px; border-radius: 14px; }
+  .privacy .ico svg { width: 30px; height: 30px; }
+
+  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
+  footer .brand { font-size: 15px; }
+  footer .brand img { width: 22px; height: 22px; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .split, .split.reverse { grid-template-columns: 1fr; gap: 32px; }
+    .split.reverse .split-text { order: 0; }
+    .grid, .gallery.three { grid-template-columns: 1fr 1fr; }
+    .keys-grid { grid-template-columns: 1fr; }
+    nav.links { display: none; }
+    .lang-toggle { margin-left: auto; }
+  }
+  @media (max-width: 600px) {
+    .grid, .gallery, .gallery.three { grid-template-columns: 1fr; }
+    section { padding: 56px 0; }
+    .hero .wrap { padding-top: 48px; padding-bottom: 48px; }
+    .privacy { grid-template-columns: 1fr; padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon-256.png" alt="" width="30" height="30">Xeezly</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#view"><span lang="ko">보기</span><span lang="en">View</span></a>
+      <a href="#edit"><span lang="ko">편집·변환</span><span lang="en">Edit &amp; convert</span></a>
+      <a href="#inspect"><span lang="ko">정보</span><span lang="en">Inspect</span></a>
+      <a href="#shortcuts"><span lang="ko">단축키</span><span lang="en">Shortcuts</span></a>
+      <a href="#privacy"><span lang="ko">개인정보</span><span lang="en">Privacy</span></a>
+    </nav>
+    <div class="lang-toggle" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ko" aria-pressed="true">한국어</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <img class="hero-icon" src="assets/icon-256.png" alt="Xeezly" width="88" height="88">
+        <h1>
+          <span lang="ko">사진은 크게,<br>도구는 가볍게.</span>
+          <span lang="en">Your photos up front.<br>Light tools close by.</span>
+        </h1>
+        <p class="lead">
+          <span lang="ko">Xeezly는 빠르고 가벼운 Windows 이미지 뷰어입니다. WebP·HEIC까지 바로 열고, 폴더의 사진을 키보드로 넘겨 보고, 회전·자르기·변환·메타데이터 정리까지 원본을 건드리지 않고 새 파일로 저장합니다.</span>
+          <span lang="en">Xeezly is a fast, lightweight image viewer for Windows. Open WebP and HEIC right away, step through a folder with the keyboard, and rotate, crop, convert or clean up metadata — every result is saved as a new file, so your originals stay untouched.</span>
+        </p>
+        <div class="cta">
+          <a class="btn" id="store-link" href="https://apps.microsoft.com/detail/9PCXMM7MGLQL" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7V6a5 5 0 0 1 10 0v1h3a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1h3Zm2 0h6V6a3 3 0 0 0-6 0v1Z"/></svg>
+            <span lang="ko">Microsoft Store에서 무료로 받기</span><span lang="en">Get it free from the Microsoft Store</span>
+          </a>
+          <span class="meta-line">
+            <span lang="ko">Windows 10 (1809) 이상 · x64 · 한국어·영어</span>
+            <span lang="en">Windows 10 (1809) or later · x64 · Korean &amp; English</span>
+          </span>
+        </div>
+      </div>
+      <div>
+        <img class="hero-shot" lang="ko" src="assets/screenshots/ko-KR/1-viewer.png" alt="Xeezly 이미지 보기 화면" width="1920" height="1059">
+        <img class="hero-shot" lang="en" src="assets/screenshots/en-US/1-viewer.png" alt="Xeezly viewer showing a photo" width="1920" height="1059" loading="lazy">
+      </div>
+    </div>
+  </div>
+
+  <!-- 보기 -->
+  <section id="view">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="ko">보기</span><span lang="en">View</span></p>
+      <h2><span lang="ko">열면 바로 보이고, 바로 넘어갑니다</span><span lang="en">Opens fast. Steps faster.</span></h2>
+      <p class="section-lead">
+        <span lang="ko">탐색기에서 사진을 열면 같은 폴더의 이미지를 이름 순서(1, 2, 10)대로 넘겨 봅니다. 다음·이전 이미지를 미리 읽어 두어 기다림이 없습니다.</span>
+        <span lang="en">Open a photo from File Explorer and step through the rest of the folder in natural name order (1, 2, 10). The next and previous images are read ahead, so there is no waiting.</span>
+      </p>
+      <div class="grid">
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
+          <h3><span lang="ko">주요 형식을 모두</span><span lang="en">All the common formats</span></h3>
+          <p><span lang="ko">JPEG·PNG·BMP·GIF·TIFF·ICO·JPEG XR에 WebP와 HEIC/HEIF까지. EXIF 방향을 자동으로 맞추고 sRGB로 색을 관리합니다.</span><span lang="en">JPEG, PNG, BMP, GIF, TIFF, ICO and JPEG XR, plus WebP and HEIC/HEIF. EXIF orientation is applied automatically and colors are managed to sRGB.</span></p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></div>
+          <h3><span lang="ko">탐색기 같은 Browse 패널</span><span lang="en">A Browse panel like File Explorer</span></h3>
+          <p><span lang="ko">고정 폴더, 사진·다운로드·바탕 화면·문서, 내 PC 드라이브를 트리로 보여 주고 썸네일 목록과 하단 썸네일 줄로 빠르게 고릅니다.</span><span lang="en">Pinned folders, Pictures, Downloads, Desktop, Documents and your drives in a tree, with a thumbnail list and a thumbnail strip along the bottom.</span></p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg></div>
+          <h3><span lang="ko">확대·이동·전체 화면</span><span lang="en">Zoom, pan, full screen</span></h3>
+          <p><span lang="ko">맞춤·채우기·실제 크기, 포인터 위치 기준 확대, 끌어서 이동, 90도 회전, 전체 화면. 컨트롤은 숨겨 두고 사진만 크게 봅니다.</span><span lang="en">Fit, fill and actual size, zoom around the pointer, drag to pan, rotate and go full screen. Controls stay out of the way until you need them.</span></p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <h3><span lang="ko">키보드와 Quick Actions</span><span lang="en">Keyboard and Quick Actions</span></h3>
+          <p><span lang="ko"><kbd>Q</kbd>로 명령을 검색해 실행하고, 자주 쓰는 동작은 단축키 하나로 끝냅니다.</span><span lang="en">Press <kbd>Q</kbd> to search and run any command; everyday actions are a single key away.</span></p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v10"/><rect x="4" y="8" width="12" height="12" rx="2"/></svg></div>
+          <h3><span lang="ko">여는 방법은 자유롭게</span><span lang="en">Open it any way you like</span></h3>
+          <p><span lang="ko">파일 연결, 끌어 놓기, 폴더 열기, 클립보드 붙여넣기. 이미 실행 중이면 같은 창에서 엽니다.</span><span lang="en">File association, drag and drop, open folder or paste from the clipboard. If Xeezly is already running, it opens in the same window.</span></p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></div>
+          <h3><span lang="ko">밝게·어둡게, 한국어·영어</span><span lang="en">Light, dark, Korean, English</span></h3>
+          <p><span lang="ko">Windows 테마와 표시 언어를 따르고, 설정에서 직접 고를 수도 있습니다.</span><span lang="en">Follows your Windows theme and display language, or pick them yourself in Settings.</span></p>
+        </div>
+      </div>
+      <ul class="formats" aria-label="Formats">
+        <li>JPEG / JFIF</li><li>PNG</li><li>BMP</li><li>GIF</li><li>TIFF</li><li>ICO</li><li>JPEG XR</li><li>WebP</li><li>HEIC / HEIF</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 편집·변환 -->
+  <section id="edit">
+    <div class="wrap">
+      <div class="split">
+        <div class="split-text">
+          <p class="eyebrow"><span lang="ko">편집·변환</span><span lang="en">Edit &amp; convert</span> <span class="badge">2.0</span></p>
+          <h2><span lang="ko">고치고 바꿔도, 원본은 그대로</span><span lang="en">Change anything. Keep the original.</span></h2>
+          <p class="section-lead" style="margin-bottom:20px">
+            <span lang="ko">Toolbox(<kbd>T</kbd>)와 이미지 오른쪽 클릭 메뉴에서 바로 편집합니다. 결과는 항상 <code>이름_rotate.jpg</code>처럼 새 파일로 저장되고 원본은 덮어쓰지 않습니다.</span>
+            <span lang="en">Edit right from the Toolbox (<kbd>T</kbd>) or by right-clicking the image. Results are always saved as new files such as <code>name_rotate.jpg</code>; originals are never overwritten.</span>
+          </p>
+          <ul class="checks">
+            <li lang="ko"><strong>형식 변환</strong> — JPEG·PNG·WebP·GIF·BMP·TIFF·HEIC·JPEG XR·ICO로 저장. 품질, WebP 무손실, 투명 영역 배경, 메타데이터 유지 선택</li>
+            <li lang="en"><strong>Format conversion</strong> — save as JPEG, PNG, WebP, GIF, BMP, TIFF, HEIC, JPEG XR or ICO, with quality, lossless WebP, background and keep-metadata options</li>
+            <li lang="ko"><strong>회전·반전·자르기·크기 조절</strong> — 비율 프리셋과 격자를 갖춘 자르기, 실행 취소·다시 실행 후 한 번에 저장. JPEG 회전·반전은 화질 손실 없이</li>
+            <li lang="en"><strong>Rotate, flip, crop, resize</strong> — cropping with aspect presets and grids, undo and redo, then save once. JPEG rotate and flip stay lossless</li>
+            <li lang="ko"><strong>정밀 회전</strong> — 기울어진 사진을 −45~+45도, 0.1도 단위로 수평 맞추고 빈 모서리는 자동으로 잘라 냄</li>
+            <li lang="en"><strong>Straighten</strong> — level a tilted photo from −45° to +45° in 0.1° steps; empty corners are cropped away automatically</li>
+            <li lang="ko"><strong>일괄 변환</strong> — 여러 파일·폴더를 한 번에 다른 형식이나 긴 변 3840·1920·1280·800px로. 진행률, 취소 후 이어서, 실패 항목 다시 시도</li>
+            <li lang="en"><strong>Batch convert</strong> — convert many files or whole folders at once, or resize to a long edge of 3840, 1920, 1280 or 800 px, with progress, resume and retry</li>
+            <li lang="ko"><strong>탐색기에서 바로 변환</strong> — 파일을 오른쪽 클릭해 "Xeezly로 변환 ›"을 고르면 창 없이 변환하고 Windows 알림으로 결과를 알림</li>
+            <li lang="en"><strong>Convert from File Explorer</strong> — right-click files and choose "Convert with Xeezly ›"; they convert without opening a window and a Windows notification shows the result</li>
+          </ul>
+        </div>
+        <div>
+          <img lang="ko" src="assets/screenshots/ko-KR/10-toolbox-convert.png" alt="Toolbox 변환 패널" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/10-toolbox-convert.png" alt="Toolbox conversion panel" width="1920" height="1059" loading="lazy">
+        </div>
+      </div>
+      <div class="gallery three" style="margin-top:40px">
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/11-edit-crop.png" alt="자르기 화면" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/11-edit-crop.png" alt="Cropping an image" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">자르기 — 비율 프리셋, 3분할 격자, 좌표 입력</span><span lang="en">Crop — aspect presets, rule-of-thirds grid, exact values</span></figcaption>
+        </figure>
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/12-edit-straighten.png" alt="정밀 회전 화면" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/12-edit-straighten.png" alt="Straightening an image" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">정밀 회전 — 0.1도 단위로 수평 맞추기</span><span lang="en">Straighten — level a photo in 0.1° steps</span></figcaption>
+        </figure>
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/14-batch-convert.png" alt="일괄 변환 화면" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/14-batch-convert.png" alt="Batch convert dialog" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">일괄 변환 — 폴더 전체를 WebP·긴 변 1920px로</span><span lang="en">Batch convert — a whole folder to WebP at 1920 px</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 정보·메타데이터 -->
+  <section id="inspect">
+    <div class="wrap">
+      <div class="split reverse">
+        <div class="split-text">
+          <p class="eyebrow"><span lang="ko">정보·메타데이터</span><span lang="en">Inspect &amp; metadata</span></p>
+          <h2><span lang="ko">사진에 담긴 정보를 보고, 정리하고</span><span lang="en">See what a photo carries — and tidy it up</span></h2>
+          <ul class="checks">
+            <li lang="ko"><strong>Inspector 패널(<kbd>I</kbd>)</strong> — 해상도·비트 심도·색 공간·ICC 프로파일, 촬영일·카메라·렌즈·노출·위치를 모은 요약 카드, 용도별로 묶은 EXIF·XMP·IPTC 목록과 검색·값 복사, 휘도 히스토그램</li>
+            <li lang="en"><strong>Inspector panel (<kbd>I</kbd>)</strong> — resolution, bit depth, color space and ICC profile; a summary of date taken, camera, lens, exposure and location; EXIF, XMP and IPTC grouped by purpose with search and value copy; a luminance histogram</li>
+            <li lang="ko"><strong>메타데이터 수정</strong> — JPEG·PNG·TIFF의 촬영일·설명·작성자·저작권을 바꾸거나 비움. 이미지 데이터는 다시 압축하지 않음</li>
+            <li lang="en"><strong>Edit metadata</strong> — change or clear the date taken, description, author and copyright of JPEG, PNG and TIFF files without recompressing the image</li>
+            <li lang="ko"><strong>개인정보 제거하여 저장</strong> — 공유하기 전에 위치·장치 정보, 위치만, 또는 모든 메타데이터를 지운 사본을 만들고, 저장 후 다시 읽어 남은 정보가 없는지 확인</li>
+            <li lang="en"><strong>Save without personal info</strong> — before you share, make a copy without location and device details, location only, or all metadata; the copy is re-read to confirm nothing was left behind</li>
+          </ul>
+        </div>
+        <div>
+          <img lang="ko" src="assets/screenshots/ko-KR/13-metadata-edit.png" alt="Toolbox 메타데이터 수정과 개인정보 제거" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/13-metadata-edit.png" alt="Toolbox metadata editing and private info removal" width="1920" height="1059" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 화면 모음 -->
+  <section id="screens">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="ko">화면</span><span lang="en">Screens</span></p>
+      <h2><span lang="ko">조용한 화면, 필요한 만큼의 도구</span><span lang="en">A quiet screen with just enough tools</span></h2>
+      <div class="gallery" style="margin-top:32px">
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/2-browse.png" alt="Browse 탐색창" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/2-browse.png" alt="Browse navigation pane" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">Browse 패널 — 탐색기처럼 고정 폴더와 드라이브를 트리로</span><span lang="en">Browse panel — pinned folders and drives in a tree, like File Explorer</span></figcaption>
+        </figure>
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/3-quick-actions.png" alt="Quick Actions" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/3-quick-actions.png" alt="Quick Actions" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">Quick Actions — 명령을 검색해 바로 실행</span><span lang="en">Quick Actions — search for a command and run it</span></figcaption>
+        </figure>
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/4-light-browse.png" alt="밝은 테마" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/4-light-browse.png" alt="Light theme" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">밝은 테마</span><span lang="en">Light theme</span></figcaption>
+        </figure>
+        <figure>
+          <img lang="ko" src="assets/screenshots/ko-KR/6-inspector-summary.png" alt="Inspector" width="1920" height="1059" loading="lazy">
+          <img lang="en" src="assets/screenshots/en-US/6-inspector-summary.png" alt="Inspector" width="1920" height="1059" loading="lazy">
+          <figcaption><span lang="ko">Inspector — 메타데이터 요약 카드</span><span lang="en">Inspector — metadata summary card</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 단축키 -->
+  <section id="shortcuts">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="ko">단축키</span><span lang="en">Shortcuts</span></p>
+      <h2><span lang="ko">손은 키보드에</span><span lang="en">Keep your hands on the keyboard</span></h2>
+      <div class="keys-grid" style="margin-top:28px">
+        <table class="keys">
+          <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td><span lang="ko">이전·다음·처음·마지막 이미지</span><span lang="en">Previous, next, first, last image</span></td></tr>
+          <tr><td><kbd>F</kbd> <kbd>W</kbd> <kbd>1</kbd></td><td><span lang="ko">맞춤·채우기·실제 크기</span><span lang="en">Fit, fill, actual size</span></td></tr>
+          <tr><td><kbd>+</kbd> <kbd>-</kbd></td><td><span lang="ko">확대·축소</span><span lang="en">Zoom in, zoom out</span></td></tr>
+          <tr><td><kbd>B</kbd> <kbd>I</kbd> <kbd>T</kbd></td><td><span lang="ko">Browse·Inspector·Toolbox 패널</span><span lang="en">Browse, Inspector, Toolbox panels</span></td></tr>
+          <tr><td><kbd>Q</kbd></td><td>Quick Actions</td></tr>
+          <tr><td><kbd>F11</kbd></td><td><span lang="ko">전체 화면</span><span lang="en">Full screen</span></td></tr>
+        </table>
+        <table class="keys">
+          <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd> / <kbd>Ctrl</kbd>+<kbd>R</kbd></td><td><span lang="ko">90도 회전해 저장</span><span lang="en">Rotate 90° and save</span></td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> / <kbd>V</kbd></td><td><span lang="ko">좌우·상하 반전해 저장</span><span lang="en">Flip horizontally or vertically and save</span></td></tr>
+          <tr><td><kbd>C</kbd></td><td><span lang="ko">자르기</span><span lang="en">Crop</span></td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td><span lang="ko">편집 실행 취소·다시 실행</span><span lang="en">Undo, redo an edit</span></td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td><span lang="ko">이미지 복사·붙여넣기</span><span lang="en">Copy, paste an image</span></td></tr>
+          <tr><td><kbd>F2</kbd> / <kbd>Del</kbd></td><td><span lang="ko">이름 바꾸기·휴지통으로 삭제</span><span lang="en">Rename, move to Recycle Bin</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 개인정보 -->
+  <section id="privacy">
+    <div class="wrap">
+      <div class="privacy">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <div>
+          <h2 style="font-size:26px"><span lang="ko">사진은 이 PC 밖으로 나가지 않습니다</span><span lang="en">Your photos never leave this PC</span></h2>
+          <ul class="checks">
+            <li lang="ko"><strong>개인정보를 수집하지 않음</strong> — 계정·이름·연락처를 요구하지 않습니다.</li>
+            <li lang="en"><strong>No personal data collected</strong> — no account, name or contact details required.</li>
+            <li lang="ko"><strong>네트워크 통신 없음</strong> — 이미지·파일 정보·사용 기록을 어디에도 보내지 않으며, 광고와 사용 통계가 없습니다.</li>
+            <li lang="en"><strong>No network use</strong> — images, file details and usage are never sent anywhere. No ads, no usage statistics.</li>
+            <li lang="ko"><strong>원본을 덮어쓰지 않음</strong> — 편집·변환 결과는 늘 새 파일입니다. 이름 바꾸기와 휴지통 삭제는 직접 고를 때만 합니다.</li>
+            <li lang="en"><strong>Originals are never overwritten</strong> — edits and conversions always create new files. Renaming and deleting happen only when you choose them.</li>
+            <li lang="ko"><strong>데이터는 이 PC에만</strong> — 설정·최근 폴더·썸네일 캐시는 <code>%LocalAppData%\Xeezly</code>에 두고, 앱을 제거하면 함께 지워집니다.</li>
+            <li lang="en"><strong>Data stays local</strong> — settings, recent folders and the thumbnail cache live in <code>%LocalAppData%\Xeezly</code> and are removed with the app.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="meta-line" style="margin-top:20px">
+        <span lang="ko">HEIC/HEIF 보기와 저장에는 Microsoft의 HEIF 이미지 확장과 HEVC 비디오 확장이 필요합니다. 없으면 Xeezly가 설치 위치를 안내합니다.</span>
+        <span lang="en">Viewing and saving HEIC/HEIF needs Microsoft's HEIF Image Extensions and HEVC Video Extensions; without them, Xeezly shows where to get them.</span>
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon-256.png" alt="" width="22" height="22">Xeezly</a>
+    <span>© 2026 hjsong</span>
+    <a href="https://apps.microsoft.com/detail/9PCXMM7MGLQL" data-store-link target="_blank" rel="noopener"><span lang="ko">Microsoft Store에서 보기</span><span lang="en">View in the Microsoft Store</span></a>
+  </div>
+</footer>
+
+<script>
+  // Microsoft Store 제품 ID. 비우면 Store 검색 결과로 연결함.
+  const STORE_PRODUCT_ID = "9PCXMM7MGLQL";
+  if (STORE_PRODUCT_ID) {
+    const url = "https://apps.microsoft.com/detail/" + STORE_PRODUCT_ID;
+    document.querySelectorAll("#store-link, [data-store-link]").forEach(a => a.href = url);
+  }
+
+  // 언어: ?lang=ko|en > 저장한 선택 > 브라우저 언어(한국어가 아니면 영어)
+  const root = document.documentElement;
+  function setLang(lang, save) {
+    root.dataset.lang = lang;
+    root.lang = lang;
+    document.querySelectorAll("[data-set-lang]").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)));
+    if (save) { try { localStorage.setItem("xeezly-lang", lang); } catch (e) {} }
+  }
+  let initial = new URLSearchParams(location.search).get("lang");
+  if (initial !== "ko" && initial !== "en") {
+    try { initial = localStorage.getItem("xeezly-lang"); } catch (e) { initial = null; }
+  }
+  if (initial !== "ko" && initial !== "en") {
+    initial = (navigator.language || "en").toLowerCase().startsWith("ko") ? "ko" : "en";
+  }
+  setLang(initial, false);
+  document.querySelectorAll("[data-set-lang]").forEach(b =>
+    b.addEventListener("click", () => setLang(b.dataset.setLang, true)));
+</script>
+</body>
+</html>
